@@ -1,7 +1,12 @@
+use std::cmp::Ordering;
+
 advent_of_code::solution!(1);
 
-fn parse_counts(input: &str) -> [usize; 1000] {
-    let mut counts = [0; 1000];
+const MAX_ID: usize = 999;
+type Counts = [usize; MAX_ID + 1];
+
+fn parse_counts(input: &str) -> Counts {
+    let mut counts = [0; MAX_ID + 1];
 
     for line in input.lines() {
         let Ok(id) = line.parse::<usize>() else {
@@ -13,68 +18,29 @@ fn parse_counts(input: &str) -> [usize; 1000] {
     counts
 }
 
-#[must_use]
-pub fn part_one(input: &str) -> Option<usize> {
-    let counts = parse_counts(input);
+fn product_of_best_three(counts: &Counts, comparison: Ordering) -> Option<usize> {
+    let init = match comparison {
+        Ordering::Less => usize::MAX,
+        _ => 0,
+    };
 
-    let mut one = (None, 0);
-    let mut two = (None, 0);
-    let mut three = (None, 0);
-
-    for (ix, count) in counts.iter().enumerate() {
-        if *count > one.1 {
-            three = two;
-            two = one;
-            one = (Some(ix), *count);
-            continue;
-        }
-
-        if *count > two.1 {
-            three = two;
-            two = (Some(ix), *count);
-            continue;
-        }
-
-        if *count > three.1 {
-            three = (Some(ix), *count);
-        }
-    }
-
-    let one = one.0?;
-    let two = two.0?;
-    let three = three.0?;
-
-    Some(one * two * three)
-}
-
-#[must_use]
-pub fn part_two(input: &str) -> Option<usize> {
-    let counts = parse_counts(input);
-
-    let mut one = (None, usize::MAX);
-    let mut two = (None, usize::MAX);
-    let mut three = (None, usize::MAX);
+    let mut one = (None, init);
+    let mut two = (None, init);
+    let mut three = (None, init);
 
     for (ix, count) in counts.iter().enumerate() {
         if *count == 0 {
             continue;
         }
 
-        if *count < one.1 {
-            three = two;
-            two = one;
-            one = (Some(ix), *count);
-            continue;
-        }
-
-        if *count < two.1 {
-            three = two;
-            two = (Some(ix), *count);
-            continue;
-        }
-
-        if *count < three.1 {
+        if count.cmp(&three.1) == comparison {
             three = (Some(ix), *count);
+        }
+        if count.cmp(&two.1) == comparison {
+            (two, three) = (three, two);
+        }
+        if count.cmp(&one.1) == comparison {
+            (one, two) = (two, one);
         }
     }
 
@@ -85,12 +51,22 @@ pub fn part_two(input: &str) -> Option<usize> {
     Some(one * two * three)
 }
 
+#[must_use]
+pub fn part_one(input: &str) -> Option<usize> {
+    product_of_best_three(&parse_counts(input), Ordering::Greater)
+}
+
+#[must_use]
+pub fn part_two(input: &str) -> Option<usize> {
+    product_of_best_three(&parse_counts(input), Ordering::Less)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn example_counts() -> [usize; 1000] {
-        let mut counts = [0; 1000];
+    fn example_counts() -> Counts {
+        let mut counts = [0; MAX_ID + 1];
         counts[43] = 5;
         counts[45] = 2;
         counts[55] = 1;
