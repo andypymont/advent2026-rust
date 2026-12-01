@@ -24,31 +24,26 @@ fn product_of_best_three(counts: &Counts, comparison: Ordering) -> Option<usize>
         _ => 0,
     };
 
-    let mut one = (None, init);
-    let mut two = (None, init);
-    let mut three = (None, init);
+    let ((one, _), (two, _), (three, _)) = counts.iter().enumerate().fold(
+        ((None, init), (None, init), (None, init)),
+        |(one, two, three), (ix, count)| {
+            let new = (Some(ix), *count);
 
-    for (ix, count) in counts.iter().enumerate() {
-        if *count == 0 {
-            continue;
-        }
+            if *count == 0 {
+                (one, two, three)
+            } else if count.cmp(&one.1) == comparison {
+                (new, one, two)
+            } else if count.cmp(&two.1) == comparison {
+                (one, new, two)
+            } else if count.cmp(&three.1) == comparison {
+                (one, two, new)
+            } else {
+                (one, two, three)
+            }
+        },
+    );
 
-        if count.cmp(&three.1) == comparison {
-            three = (Some(ix), *count);
-        }
-        if count.cmp(&two.1) == comparison {
-            (two, three) = (three, two);
-        }
-        if count.cmp(&one.1) == comparison {
-            (one, two) = (two, one);
-        }
-    }
-
-    let one = one.0?;
-    let two = two.0?;
-    let three = three.0?;
-
-    Some(one * two * three)
+    one.and_then(|a| two.and_then(|b| three.map(|c| a * b * c)))
 }
 
 #[must_use]
