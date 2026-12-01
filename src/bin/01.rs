@@ -48,8 +48,41 @@ pub fn part_one(input: &str) -> Option<usize> {
 }
 
 #[must_use]
-pub const fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    let counts = parse_counts(input);
+
+    let mut one = (None, usize::MAX);
+    let mut two = (None, usize::MAX);
+    let mut three = (None, usize::MAX);
+
+    for (ix, count) in counts.iter().enumerate() {
+        if *count == 0 {
+            continue;
+        }
+
+        if *count < one.1 {
+            three = two;
+            two = one;
+            one = (Some(ix), *count);
+            continue;
+        }
+
+        if *count < two.1 {
+            three = two;
+            two = (Some(ix), *count);
+            continue;
+        }
+
+        if *count < three.1 {
+            three = (Some(ix), *count);
+        }
+    }
+
+    let one = one.0?;
+    let two = two.0?;
+    let three = three.0?;
+
+    Some(one * two * three)
 }
 
 #[cfg(test)]
@@ -84,6 +117,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(193050));
     }
 }
