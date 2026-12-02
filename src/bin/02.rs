@@ -12,16 +12,15 @@ const fn position(waypoint: char) -> Option<usize> {
     }
 }
 
-fn distance(start: char, finish: char) -> Option<usize> {
-    position(start).and_then(|a| position(finish).map(|b| if b <= a { 6 + b - a } else { b - a }))
-}
-
 fn total_distance(input: &str) -> usize {
     input
         .chars()
-        .fold((0, 'r'), |(dist, start), finish| {
-            let step = distance(start, finish).unwrap_or(0);
-            (dist + step, finish)
+        .filter_map(position)
+        .fold((0, 0), |(dist, start), finish| {
+            (
+                dist + if finish <= start { 6 } else { 0 } + finish - start,
+                finish,
+            )
         })
         .0
 }
@@ -71,18 +70,6 @@ pub fn part_two(input: &str) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_distance() {
-        assert_eq!(distance('r', 'v'), Some(5));
-        assert_eq!(distance('r', 'o'), Some(1));
-        assert_eq!(distance('r', 'q'), None);
-        assert_eq!(distance('z', 'b'), None);
-        assert_eq!(distance('o', 'b'), Some(3));
-        assert_eq!(distance('b', 'b'), Some(6));
-        assert_eq!(distance('b', 'v'), Some(1));
-        assert_eq!(distance('v', 'b'), Some(5));
-    }
 
     #[test]
     fn test_total_distance() {
