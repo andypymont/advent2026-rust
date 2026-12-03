@@ -34,6 +34,37 @@ impl Grid {
             .sum()
     }
 
+    fn count_all_squares(&self) -> usize {
+        (0..GRID_SIZE)
+            .map(|y| {
+                (0..GRID_SIZE)
+                    .map(|x| {
+                        if self.get(x, y) {
+                            (0..GRID_SIZE)
+                                .map(|vy| {
+                                    (1..GRID_SIZE)
+                                        .map(|vx| {
+                                            let top_right = self.get(x + vx, y + vy);
+                                            let bottom_left = x
+                                                .checked_sub(vy)
+                                                .is_some_and(|x| self.get(x, y + vx));
+                                            let bottom_right = (x + vx)
+                                                .checked_sub(vy)
+                                                .is_some_and(|x| self.get(x, y + vy + vx));
+                                            usize::from(top_right && bottom_left && bottom_right)
+                                        })
+                                        .sum::<usize>()
+                                })
+                                .sum()
+                        } else {
+                            0
+                        }
+                    })
+                    .sum::<usize>()
+            })
+            .sum()
+    }
+
     fn get(&self, x: usize, y: usize) -> bool {
         if x >= GRID_SIZE || y >= GRID_SIZE {
             false
@@ -68,8 +99,8 @@ pub fn part_one(input: &str) -> Option<usize> {
 }
 
 #[must_use]
-pub const fn part_two(_input: &str) -> Option<usize> {
-    None
+pub fn part_two(input: &str) -> Option<usize> {
+    input.parse().ok().as_ref().map(Grid::count_all_squares)
 }
 
 #[cfg(test)]
@@ -147,8 +178,37 @@ mod tests {
     }
 
     #[test]
+    fn test_count_all_squares() {
+        let grid = Grid {
+            trees: vec![
+                true, false, false, false, true, false, false, false, false, false, false, false,
+                false, false, false, false, false, false, false, false, true, false, false, false,
+                true,
+            ],
+        };
+        assert_eq!(grid.count_all_squares(), 1);
+
+        let grid = Grid {
+            trees: vec![
+                false, true, false, false, false, false, false, false, false, true, false, false,
+                false, false, false, true, false, false, false, false, false, false, false, true,
+                false,
+            ],
+        };
+        assert_eq!(grid.count_all_squares(), 1);
+
+        let grid = Grid {
+            trees: vec![
+                true, false, true, true, true, false, true, true, false, true, true, true, false,
+                true, true, false, true, false, true, false, false, true, true, false, true,
+            ],
+        };
+        assert_eq!(grid.count_all_squares(), 5);
+    }
+
+    #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(50));
     }
 }
