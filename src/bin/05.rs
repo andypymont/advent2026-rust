@@ -1,21 +1,23 @@
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::iter::successors;
 use std::str::FromStr;
 
 advent_of_code::solution!(5);
 
+const MAX_DISPLAY: usize = 9999;
+
 #[derive(Debug, PartialEq)]
 enum Button {
-    Append(u64),
-    Multiply(u64),
-    Divide(u64),
-    Replace(u64, u64),
+    Append(usize),
+    Multiply(usize),
+    Divide(usize),
+    Replace(usize, usize),
     Oct,
     Bksp,
 }
 
 impl Button {
-    fn press(&self, current: u64) -> u64 {
+    fn press(&self, current: usize) -> usize {
         match self {
             Self::Append(append) => (current * 10) + append,
             Self::Multiply(multiply) => current * multiply,
@@ -25,7 +27,7 @@ impl Button {
                     .fold((current, 0), |(remaining, replaced), pos| {
                         let digit = remaining % 10;
                         let digit = if digit == *original { *replace } else { digit };
-                        (remaining / 10, (digit * 10u64.pow(pos)) + replaced)
+                        (remaining / 10, (digit * 10usize.pow(pos)) + replaced)
                     })
                     .1
             }
@@ -35,7 +37,7 @@ impl Button {
                 } else {
                     Some((
                         remaining / 8,
-                        replaced + ((remaining % 8) * 10u64.pow(*pos)),
+                        replaced + ((remaining % 8) * 10usize.pow(*pos)),
                         pos + 1,
                     ))
                 }
@@ -96,33 +98,46 @@ fn parse_buttons(input: &str) -> Result<Vec<Button>, ParseButtonError> {
     Ok(buttons)
 }
 
-#[must_use]
-pub fn part_one(input: &str) -> Option<u64> {
-    parse_buttons(input).ok().map(|buttons| {
-        let mut visited = HashSet::new();
-        visited.insert(0);
+fn sum_of_reachable_numbers(buttons: &[Button], limit: Option<usize>) -> usize {
+    let mut visited = [false; MAX_DISPLAY + 1];
+    visited[0] = true;
 
-        let mut queue = VecDeque::new();
-        queue.push_back((0, 0));
+    let mut queue = VecDeque::new();
+    queue.push_back((0, 0));
 
-        while let Some((presses, display)) = queue.pop_front() {
-            visited.insert(display);
-            if presses == 3 {
-                continue;
-            }
-
-            for button in &buttons {
-                queue.push_back((presses + 1, button.press(display)));
-            }
+    while let Some((presses, display)) = queue.pop_front() {
+        if limit.is_some_and(|limit| presses >= limit) {
+            continue;
         }
 
-        visited.iter().sum()
-    })
+        for button in buttons {
+            let display = button.press(display);
+            if display <= MAX_DISPLAY && !visited[display] {
+                visited[display] = true;
+                queue.push_back((presses + 1, display));
+            }
+        }
+    }
+
+    visited
+        .iter()
+        .enumerate()
+        .filter_map(|(pos, visited)| if *visited { Some(pos) } else { None })
+        .sum()
 }
 
 #[must_use]
-pub const fn part_two(_input: &str) -> Option<u64> {
-    None
+pub fn part_one(input: &str) -> Option<usize> {
+    parse_buttons(input)
+        .ok()
+        .map(|buttons| sum_of_reachable_numbers(&buttons, Some(3)))
+}
+
+#[must_use]
+pub fn part_two(input: &str) -> Option<usize> {
+    parse_buttons(input)
+        .ok()
+        .map(|buttons| sum_of_reachable_numbers(&buttons, None))
 }
 
 #[cfg(test)]
@@ -199,6 +214,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(35_332_647));
     }
 }
